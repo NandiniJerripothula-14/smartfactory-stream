@@ -1,0 +1,4 @@
+flask==3.0.2
+confluent-kafka==2.3.0
+fastavro==1.9.4
+requests==2.31.0

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Factory IoT Monitor</title>
+  <!-- Modern Outfit Typography from Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: hsl(222, 47%, 6%);
+      --panel-bg: hsla(217, 33%, 12%, 0.7);
+      --border-color: hsla(217, 33%, 20%, 0.5);
+      --text-primary: hsl(210, 40%, 98%);
+      --text-secondary: hsl(215, 20%, 65%);
+      --accent-color: hsl(217, 91%, 60%);
+      --normal-color: hsl(142, 71%, 45%);
+      --warning-color: hsl(48, 96%, 53%);
+      --critical-color: hsl(346, 84%, 61%);
+      --normal-bg: hsla(142, 71%, 45%, 0.1);
+      --warning-bg: hsla(48, 96%, 53%, 0.1);
+      --critical-bg: hsla(346, 84%, 61%, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 1.5rem;
+      background-image: radial-gradient(circle at 10% 20%, hsla(242, 60%, 15%, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 90% 80%, hsla(320, 60%, 15%, 0.2) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .factory-health {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border-color);
+      font-size: 0.9rem;
+    }
+
+    .health-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--normal-color);
+      box-shadow: 0 0 10px var(--normal-color);
+      animation: pulse-dot 1.5s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0% { transform: scale(0.9); opacity: 0.7; }
+      50% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.7; }
+    }
+
+    /* Summary Metrics Row */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .metrics-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(255,255,255,0.15);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    /* Dashboard Layout */
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Right Column Cards */
+    .side-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      margin-bottom: 1.5rem;
+    }
+
+    .side-card h2 {
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+    }
+
+    /* Sensor Grid */
+    .grid-container {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .grid-container h2 {
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 1200px) {
+      .sensor-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .sensor-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .sensor-tile {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sensor-tile:hover {
+      transform: translateY(-4px) scale(1.02);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 16px -8px rgba(0,0,0,0.5);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .sensor-tile.state-offline {
+      border-color: var(--border-color);
+      opacity: 0.6;
+    }
+
+    .sensor-tile.state-normal {
+      box-shadow: inset 0 0 10px var(--normal-bg);
+      border-color: hsla(142, 71%, 45%, 0.35);
+    }
+
+    .sensor-tile.state-warning {
+      box-shadow: inset 0 0 10px var(--warning-bg);
+      border-color: hsla(48, 96%, 53%, 0.35);
+    }
+
+    .sensor-tile.state-critical {
+      box-shadow: inset 0 0 10px var(--critical-bg);
+      border-color: hsla(346, 84%, 61%, 0.45);
+      animation: pulse-border 2s infinite;
+    }
+
+    @keyframes pulse-border {
+      0% { border-color: hsla(346, 84%, 61%, 0.3); }
+      50% { border-color: hsla(346, 84%, 61%, 0.85); }
+      100% { border-color: hsla(346, 84%, 61%, 0.3); }
+    }
+
+    .tile-id {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.25rem;
+    }
+
+    .tile-temp {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.15rem;
+    }
+
+    .tile-hum {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .tile-version {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-size: 0.6rem;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    /* Schema Version Chart */
+    .chart-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .chart-label {
+      width: 80px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .bar-outer {
+      flex-grow: 1;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-right: 1rem;
+      position: relative;
+    }
+
+    .bar-inner {
+      height: 100%;
+      border-radius: 6px;
+      width: 0%;
+      transition: width 0.5s ease-out;
+    }
+
+    .bar-inner.v1 {
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    }
+
+    .bar-inner.v2 {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .bar-inner.v3 {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    .chart-count {
+      width: 40px;
+      text-align: right;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* DLQ monitor */
+    .dlq-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .dlq-badge {
+      background: var(--critical-bg);
+      border: 1px solid hsla(346, 84%, 61%, 0.4);
+      color: var(--critical-color);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      box-shadow: 0 0 10px var(--critical-bg);
+    }
+
+    .dlq-terminal {
+      background: hsl(222, 47%, 4%);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem;
+      height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.75rem;
+    }
+
+    .dlq-item {
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+    }
+
+    .dlq-item:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .dlq-time {
+      color: var(--text-secondary);
+    }
+
+    .dlq-err {
+      color: var(--critical-color);
+      font-weight: 600;
+    }
+
+    .dlq-payload {
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-content {
+      background: hsl(222, 47%, 9%);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 600px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+      animation: modal-enter 0.25s ease-out;
+      position: relative;
+    }
+
+    @keyframes modal-enter {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: white;
+    }
+
+    .modal-title {
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+      font-size: 1.5rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.5rem;
+    }
+
+    .modal-table-container {
+      max-height: 350px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>SMART FACTORY IoT PIPELINE</h1>
+      <p style="margin: 0.25rem 0 0; color: var(--text-secondary); font-size: 0.95rem;">Real-time Telemetry, Schema Registry & Dead Letter Queue Monitor</p>
+    </div>
+    <div class="factory-health">
+      <div class="health-dot" id="health-dot"></div>
+      <span id="health-status">PIPELINE RUNNING</span>
+    </div>
+  </header>
+
+  <!-- Summary Cards -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">Active Sensors</div>
+      <div class="metric-value" id="active-sensors-count">0 / 50</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Temperature</div>
+      <div class="metric-value" id="avg-temp">-- °C</div>
+    </div>
+    <div class="metric-card" style="border-left: 3px solid var(--critical-color);">
+      <div class="metric-label">DLQ Isolated</div>
+      <div class="metric-value" id="dlq-metric-count" style="color: var(--critical-color);">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Messages</div>
+      <div class="metric-value" id="total-messages">0</div>
+    </div>
+  </div>
+
+  <!-- Main Grid & Side Cards Layout -->
+  <div class="dashboard-layout">
+    <!-- Left Column: Sensor Grid -->
+    <div class="grid-container">
+      <h2>Sensor Telemetry Matrix (50 Sensors)</h2>
+      <div class="sensor-grid" data-testid="sensor-grid" id="sensor-grid">
+        <!-- JS generates 50 tiles dynamically -->
+      </div>
+    </div>
+
+    <!-- Right Column: Graphs and DLQ Monitor -->
+    <div>
+      <!-- Schema Version Chart -->
+      <div class="side-card">
+        <h2>Schema Version Chart</h2>
+        <div data-testid="schema-version-chart" id="schema-version-chart">
+          <div class="chart-row">
+            <span class="chart-label">Version 1</span>
+            <div class="bar-outer">
+              <div id="bar-v1" class="bar-inner v1"></div>
+            </div>
+            <span id="count-v1" class="chart-count">0</span>
+          </div>
+          <div class="chart-row">
+            <span class="chart-label">Version 2</span>
+            <div class="bar-outer">
+              <div id="bar-v2" class="bar-inner v2"></div>
+            </div>
+            <span id="count-v2" class="chart-count">0</span>
+          </div>
+          <div class="chart-row">
+            <span class="chart-label">Version 3</span>
+            <div class="bar-outer">
+              <div id="bar-v3" class="bar-inner v3"></div>
+            </div>
+            <span id="count-v3" class="chart-count">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DLQ Monitor -->
+      <div class="side-card">
+        <div class="dlq-header">
+          <h2 style="margin:0; border-bottom:none; padding-bottom:0;">DLQ Monitor</h2>
+          <span class="dlq-badge" data-testid="dlq-message-count" id="dlq-badge-count">0</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+          Isolating invalid schemas and malformed payloads.
+        </div>
+        <div class="dlq-terminal" id="dlq-terminal">
+          <!-- Terminal logs go here -->
+          <div style="color: var(--text-secondary); font-style: italic;">No malformed messages received yet...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Overlay for Sensor History -->
+<div class="modal-overlay" id="history-modal" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="hideHistoryModal()">&times;</button>
+    <h3 class="modal-title" id="modal-sensor-title">Sensor 01 History</h3>
+    <div class="modal-table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Temperature</th>
+            <th>Humidity</th>
+            <th>Schema</th>
+          </tr>
+        </thead>
+        <tbody id="history-table-body">
+          <!-- History data rows -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeSensorId = null;
+  let historyInterval = null;
+
+  // Initialize the 50 sensor tiles
+  function initGrid() {
+    const grid = document.getElementById("sensor-grid");
+    grid.innerHTML = "";
+    for (let i = 1; i <= 50; i++) {
+      const tile = document.createElement("div");
+      tile.className = "sensor-tile state-offline";
+      tile.setAttribute("data-testid", `sensor-tile-${i}`);
+      tile.setAttribute("onclick", `showHistory(${i})`);
+      tile.id = `tile-${i}`;
+
+      tile.innerHTML = `
+        <div class="tile-id">SENSOR ${i.toString().padStart(2, '0')}</div>
+        <div class="tile-temp" id="tile-temp-${i}">--</div>
+        <div class="tile-hum" id="tile-hum-${i}">Offline</div>
+        <div class="tile-version" id="tile-version-${i}">--</div>
+      `;
+      grid.appendChild(tile);
+    }
+  }
+
+  // Update the UI with the latest sensor readings
+  async function fetchSensors() {
+    try {
+      const response = await fetch("/api/sensors");
+      const sensors = await response.json();
+      
+      let activeCount = 0;
+      let tempSum = 0;
+      let tempCount = 0;
+
+      sensors.forEach(sensor => {
+        const i = sensor.sensor_id;
+        const tile = document.getElementById(`tile-${i}`);
+        const tempEl = document.getElementById(`tile-temp-${i}`);
+        const humEl = document.getElementById(`tile-hum-${i}`);
+        const verEl = document.getElementById(`tile-version-${i}`);
+
+        if (sensor.temperature !== null || sensor.temp_celsius !== null) {
+          activeCount++;
+          // Get temperature (v1/v2 vs v3 format)
+          const temp = sensor.temperature !== null ? sensor.temperature : sensor.temp_celsius;
+          tempSum += temp;
+          tempCount++;
+
+          tempEl.innerText = `${temp.toFixed(1)}°C`;
+          
+          if (sensor.humidity !== null) {
+            humEl.innerText = `Hum: ${sensor.humidity.toFixed(0)}%`;
+          } else {
+            humEl.innerText = `N/A`;
+          }
+
+          verEl.innerText = sensor.schema_version;
+
+          // Set tile color state
+          tile.className = "sensor-tile";
+          if (temp < 30.0) {
+            tile.classList.add("state-normal");
+          } else if (temp <= 40.0) {
+            tile.classList.add("state-warning");
+          } else {
+            tile.classList.add("state-critical");
+          }
+        }
+      });
+
+      // Update counters
+      document.getElementById("active-sensors-count").innerText = `${activeCount} / 50`;
+      if (tempCount > 0) {
+        document.getElementById("avg-temp").innerText = `${(tempSum / tempCount).toFixed(1)} °C`;
+      } else {
+        document.getElementById("avg-temp").innerText = `-- °C`;
+      }
+
+    } catch (error) {
+      console.error("Error fetching sensor states:", error);
+    }
+  }
+
+  // Fetch and update Schema Registry stats
+  async function fetchSchemas() {
+    try {
+      const response = await fetch("/api/schemas");
+      const data = await response.json();
+      
+      const v1 = data.v1 || 0;
+      const v2 = data.v2 || 0;
+      const v3 = data.v3 || 0;
+      
+      const total = v1 + v2 + v3;
+      document.getElementById("total-messages").innerText = total.toLocaleString();
+
+      document.getElementById("count-v1").innerText = v1;
+      document.getElementById("count-v2").innerText = v2;
+      document.getElementById("count-v3").innerText = v3;
+
+      // Update progress bar widths based on distribution %
+      if (total > 0) {
+        document.getElementById("bar-v1").style.width = `${(v1 / total) * 100}%`;
+        document.getElementById("bar-v2").style.width = `${(v2 / total) * 100}%`;
+        document.getElementById("bar-v3").style.width = `${(v3 / total) * 100}%`;
+      } else {
+        document.getElementById("bar-v1").style.width = "0%";
+        document.getElementById("bar-v2").style.width = "0%";
+        document.getElementById("bar-v3").style.width = "0%";
+      }
+
+    } catch (error) {
+      console.error("Error fetching schema versions:", error);
+    }
+  }
+
+  // Fetch and update DLQ logs
+  async function fetchDLQ() {
+    try {
+      const response = await fetch("/api/dlq");
+      const data = await response.json();
+      
+      const count = data.total_count || 0;
+      document.getElementById("dlq-badge-count").innerText = count;
+      document.getElementById("dlq-metric-count").innerText = count;
+
+      const terminal = document.getElementById("dlq-terminal");
+      if (data.recent && data.recent.length > 0) {
+        terminal.innerHTML = "";
+        data.recent.slice().reverse().forEach(log => {
+          const timeStr = new Date(log.timestamp).toLocaleTimeString();
+          const item = document.createElement("div");
+          item.className = "dlq-item";
+          item.innerHTML = `
+            <div>[<span class="dlq-time">${timeStr}</span>] Error from <span style="color:var(--text-primary); font-weight:600;">${log.connector}</span></div>
+            <div class="dlq-err">Reason: ${log.error_message}</div>
+            <div class="dlq-payload">Raw payload: ${escapeHtml(log.payload)}</div>
+          `;
+          terminal.appendChild(item);
+        });
+      } else {
+        terminal.innerHTML = `<div style="color: var(--text-secondary); font-style: italic;">No malformed messages received yet...</div>`;
+      }
+
+    } catch (error) {
+      console.error("Error fetching DLQ states:", error);
+    }
+  }
+
+  // Show sensor history modal
+  async function showHistory(sensorId) {
+    activeSensorId = sensorId;
+    document.getElementById("modal-sensor-title").innerText = `Sensor ${sensorId.toString().padStart(2, '0')} History`;
+    
+    // Initial fetch
+    await updateHistoryTable();
+    
+    // Open modal
+    document.getElementById("history-modal").style.display = "flex";
+    
+    // Start interval for updates
+    if (historyInterval) clearInterval(historyInterval);
+    historyInterval = setInterval(updateHistoryTable, 1500);
+  }
+
+  async function updateHistoryTable() {
+    if (!activeSensorId) return;
+    try {
+      const response = await fetch(`/api/sensors/${activeSensorId}/history`);
+      const history = await response.json();
+      
+      const tbody = document.getElementById("history-table-body");
+      tbody.innerHTML = "";
+      
+      if (history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-secondary);">No telemetry history available.</td></tr>`;
+        return;
+      }
+
+      // Reverse history to show newest readings first
+      history.slice().reverse().forEach(reading => {
+        const timeStr = new Date(reading.timestamp).toLocaleTimeString();
+        
+        // Handle temperature vs temp_celsius format
+        const temp = reading.temperature !== undefined ? reading.temperature : reading.temp_celsius;
+        const tempStr = temp !== undefined ? `${temp.toFixed(2)}°C` : '--';
+        
+        const humStr = reading.humidity !== undefined ? `${reading.humidity.toFixed(1)}%` : '--';
+        const schemaVer = reading.schema_version || '--';
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${timeStr}</td>
+          <td>${tempStr}</td>
+          <td>${humStr}</td>
+          <td><span style="font-family:monospace; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">${schemaVer}</span></td>
+        `;
+        tbody.appendChild(row);
+      });
+
+    } catch (error) {
+      console.error("Error fetching history:", error);
+    }
+  }
+
+  function hideHistoryModal() {
+    document.getElementById("history-modal").style.display = "none";
+    activeSensorId = null;
+    if (historyInterval) {
+      clearInterval(historyInterval);
+      historyInterval = null;
+    }
+  }
+
+  function closeModal(event) {
+    hideHistoryModal();
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Load everything
+  window.onload = () => {
+    initGrid();
+    fetchSensors();
+    fetchSchemas();
+    fetchDLQ();
+
+    // Auto refresh every 1.5 seconds
+    setInterval(fetchSensors, 1500);
+    setInterval(fetchSchemas, 1500);
+    setInterval(fetchDLQ, 1500);
+  };
+</script>
+
+</body>
+</html>

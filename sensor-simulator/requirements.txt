@@ -1,0 +1,4 @@
+paho-mqtt==1.6.1
+fastavro==1.9.4
+requests==2.31.0
+confluent-kafka==2.3.0
